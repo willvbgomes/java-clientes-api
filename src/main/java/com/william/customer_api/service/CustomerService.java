@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -21,13 +22,7 @@ public class CustomerService {
 
   @Transactional
   public Customer createCustomer(String name, String zipCode) {
-    var address = addressRepository.findById(zipCode)
-        .orElseGet(() -> {
-          var viaCepData = fetchExternalAddress(zipCode);
-          var newAddress = mapToEntity(viaCepData);
-
-          return addressRepository.save(newAddress);
-        });
+    var address = getOrCreateAddress(zipCode);
     var customer = new Customer();
     customer.setNome(name);
     customer.setEndereco(address);
@@ -37,6 +32,42 @@ public class CustomerService {
 
   public List<Customer> findAll() {
     return customerRepository.findAll();
+  }
+
+  public Customer findById(UUID id) {
+    return customerRepository.findById(id)
+        .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+  }
+
+  @Transactional
+  public Customer updateCustomer(UUID id, String newName, String newZipCode) {
+    var customer = findById(id);
+
+    customer.setNome(newName);
+
+    if (!customer.getEndereco().getCep().equals(newZipCode)) {
+      var address = getOrCreateAddress(newZipCode);
+      customer.setEndereco(address);
+    }
+
+    return customerRepository.save(customer);
+  }
+
+  @Transactional
+  public void deleteCustomer(UUID id) {
+    var customer = findById(id);
+
+    customerRepository.delete(customer);
+  }
+
+  private Address getOrCreateAddress(String zipCode) {
+    return addressRepository.findById(zipCode)
+        .orElseGet(() -> {
+          var viaCepData = fetchExternalAddress(zipCode);
+          var newAddress = mapToEntity(viaCepData);
+
+          return addressRepository.save(newAddress);
+        });
   }
 
   private ViaCepResponse fetchExternalAddress(String zipCode) {
