@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/customers")
@@ -34,5 +35,28 @@ public class CustomerController {
     var customers = customerService.findAll();
 
     return ResponseEntity.ok(customers);
+  }
+
+  @GetMapping("/{id}")
+  @Operation(summary = "Buscar cliente por ID")
+  public ResponseEntity<Customer> getCustomerById(@PathVariable UUID id) {
+    return ResponseEntity.ok(customerService.findById(id));
+  }
+
+  @PutMapping("/{id}")
+  @Operation(summary = "Atualizar um cliente")
+  public ResponseEntity<Customer> updateCustomer(
+      @PathVariable UUID id,
+      @RequestBody @Valid CustomerRequest request) {
+    var updated = customerService.updateCustomer(id, request.nome(), request.cep());
+
+    return ResponseEntity.ok(updated);
+  }
+
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(summary = "Excluir um cliente")
+  public void deleteCustomer(@PathVariable UUID id) {
+    customerService.deleteCustomer(id);
   }
 }
